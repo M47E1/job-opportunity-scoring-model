@@ -1,0 +1,43 @@
+{
+  "schema_version": "job-opportunity-score-input/2.0",
+  "job_id": "example-company-role-001",
+  "gate": {
+    "status": "Stretch",
+    "reasons": [
+      "JD要求3–5年相关经验，候选人的正式同岗年限较短，但有直接项目与相邻交付证据"
+    ]
+  },
+  "fit": {
+    "core_task_fit": 82,
+    "direct_evidence": 78,
+    "domain_technical": {
+      "min": 65,
+      "max": 80
+    },
+    "cross_functional_delivery": 85,
+    "scope_narrative": 74
+  },
+  "opportunity": {
+    "role_scope": 88,
+    "ai_scientific_centrality": 92,
+    "team_manager": null,
+    "career_capital": 90,
+    "comp_equity": {
+      "min": 55,
+      "max": 75
+    },
+    "location_lifestyle": 85
+  },
+  "actionability": {
+    "verified_hc": 90,
+    "channel_access": 72,
+    "ats_positioning": 70,
+    "timing_freshness": 85,
+    "competition": {
+      "min": 35,
+      "max": 60
+    }
+  },
+  "confidence": "Medium",
+  "effort": "High"
+}

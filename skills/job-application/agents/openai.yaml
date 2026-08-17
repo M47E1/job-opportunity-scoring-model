@@ -1,0 +1,4 @@
+interface:
+  display_name: "求职工作流"
+  short_description: "核验岗位、评分机会、选择证据并生成可审计的定制求职沟通"
+  default_prompt: "使用 $job-application 核验并评分这个岗位，再按 V3.2（规则）生成合适渠道的沟通稿。"

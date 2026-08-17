@@ -1,5 +1,7 @@
 # 求职机会评分卡
 
+> **Legacy v1 template.** 新任务默认使用 [`skills/job-application/references/scoring-v2.md`](skills/job-application/references/scoring-v2.md) 与 [`scoring-input.example.json`](skills/job-application/references/scoring-input.example.json)。本文件保留用于历史结果解释。
+
 ## 基本信息
 
 | 项目 | 内容 |
@@ -106,4 +108,3 @@ R = V × 65% + P × 35%
 下一步：
 
 - 
-
