@@ -5,7 +5,7 @@ An evidence-first Codex Skill for observing job openings, evaluating whether the
 这套仓库已从单一评分表升级为完整求职工作流：
 
 - 先区分已验证事实、合理推断和未知项；
-- 用 `G / F / O / A` 评分模型分开硬门槛、任务适配、机会价值与可行动性；
+- 用 balanced `G / M / N / V / P / R / Q` 合同分开硬门槛、任务匹配、AI-Native 程度、机会价值、可行性与证据完整度；
 - 用 V3.2（规则）生成和审计短首触、跟进、定向长文与开放岗位主张；
 - 用追加式事件记录观察、评估、授权、投递和结果；
 - 未经明确授权，不发送消息、不投递、不上传简历。
@@ -21,9 +21,12 @@ skills/job-application/
 │   ├── example-patterns.md
 │   ├── outreach-v3.2.md
 │   ├── scoring-input.example.json
-│   └── scoring-v2.md
+│   ├── scoring-v2.md
+│   ├── scoring-v3-balanced-mnvp.md
+│   └── scoring-v3-input.example.json
 └── scripts/
     ├── append_event.py
+    ├── batch_jobs.py
     ├── score_job.py
     └── validate_outreach.py
 ```
@@ -46,7 +49,10 @@ Python 3.10+ is sufficient; runtime scripts use only the standard library.
 
 ```powershell
 python .\skills\job-application\scripts\score_job.py `
-  .\skills\job-application\references\scoring-input.example.json
+  .\skills\job-application\references\scoring-v3-input.example.json
+
+python .\skills\job-application\scripts\batch_jobs.py `
+  path\to\batch.json --limit 30 --round-number 1
 
 python .\skills\job-application\scripts\validate_outreach.py `
   --channel short_first_touch path\to\draft.txt
@@ -62,9 +68,21 @@ This repository contains only generic rules, patterns, and sample inputs. Real r
 
 This project is open sourced under the [MIT License](LICENSE).
 
+## Scoring contract versions
+
+New evaluations use [`scoring-v3-balanced-mnvp.md`](skills/job-application/references/scoring-v3-balanced-mnvp.md):
+
+```text
+R = 0.35M + 0.15N + 0.30V + 0.20P
+```
+
+`G` is an independent semantic gate with evidence reasons; M/R never infer it. To qualify, `Pass` additionally requires `M>=65, R>=68`, while `Stretch` requires `M>=60, R>=72`. Both require a complete JD, verified candidate eligibility, deduplication, and either verified current full-time HC or conflict-free active HC evidence no more than 14 days old with an explicit full-time basis. Recent evidence is shortlist-only: results set `needs_pre_send_reopen=true` even when numeric qualification fails, and the page must be reopened before any send or application. JSON decimals remain exact through context-independent rational arithmetic and `ROUND_HALF_UP` scoring. Non-critical unknowns use neutral 50 and lower `Q`; critical unknowns monotonically narrow G to `Unknown` (and a known critical failure narrows it to `Fail`). Batch rounds require an immutable, full-precision cohort digest and the complete prior ranked-window ID history: round N must provide exactly the first `(N-1)*30` qualified IDs in rank order, and the qualified cohort must reach that round's start, so an empty history or undersized cohort cannot skip ahead. Jobs are first filtered for qualification, then sorted deterministically by R/M/P/Q/verification time/stable ID and sliced as ranks 1–30, 31–60, and so on, without weakening qualification to fill a round. A partial non-final window (`limit<30`) must be completed before advancing. Qualified jobs are separately labeled as precision, priority, probe, or strategic-stretch actions.
+
+[`scoring-v2.md`](skills/job-application/references/scoring-v2.md) and its interval-based example remain supported for historical reproduction. `score_job.py` dispatches by the exact `schema_version`; v2 history and the outreach V3.2 contract remain independent.
+
 ## Legacy v1 scoring model
 
-The original M/N/V/P model and [`scoring-template.md`](scoring-template.md) remain available for historical comparison. New work should use `skills/job-application/references/scoring-v2.md`.
+The original M/N/V/P model and [`scoring-template.md`](scoring-template.md) remain available for historical comparison. Do not use the legacy formula for new work.
 
 ### 求职机会四维评分模型 v1
 

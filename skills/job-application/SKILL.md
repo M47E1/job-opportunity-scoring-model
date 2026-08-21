@@ -16,7 +16,7 @@ description: 核验、比较和评分岗位，选择可追溯的候选人证据�
 ## 按需读取资源
 
 - 需要写、改或审计沟通稿时，读取 [references/outreach-v3.2.md](references/outreach-v3.2.md)。
-- 需要评分、排序或决定投入强度时，读取 [references/scoring-v2.md](references/scoring-v2.md)。
+- 需要对当前岗位评分、排序或分轮时，读取 [references/scoring-v3-balanced-mnvp.md](references/scoring-v3-balanced-mnvp.md)。只有在复现或解释历史结果时读取 [references/scoring-v2.md](references/scoring-v2.md)，不要改写历史结果。
 - 需要参考长文结构时，读取 [references/example-patterns.md](references/example-patterns.md)；只复用修辞动作，不直接模仿原句。
 - 需要记录范例、决策、投递或结果时，读取 [references/event-schema.md](references/event-schema.md)，只追加事件。
 - 在当前工作区中，优先发现并读取候选人事实账本、相关最新简历、原始 JD／职位页快照和项目证据；如果存在 `career-memory.md`、`candidate-evidence.md` 或 `求职项目长期记忆.md`，先核对其更新时间和来源。把批量生成稿视为派生物而非事实源。
@@ -52,19 +52,22 @@ description: 核验、比较和评分岗位，选择可追溯的候选人证据�
 
 ### 3. 先过硬门槛，再做评估
 
-按 [references/scoring-v2.md](references/scoring-v2.md) 输出：
+按 [references/scoring-v3-balanced-mnvp.md](references/scoring-v3-balanced-mnvp.md) 输出：
 
 1. `G`：Pass／Stretch／Fail／Unknown；
-2. `F`：任务适配；
-3. `O`：机会价值；
-4. `A`：可行动性；
-5. 分数区间、置信度、投入成本与建议动作。
+2. `M`：任务与证据匹配；
+3. `N`：AI-Native 程度；
+4. `V`：机会与职业价值；
+5. `P`：当前进入可行性；
+6. `R = .35M + .15N + .30V + .20P`、证据完整度 `Q` 与建议动作。
 
-不要再用年限或编码缺口把 `F`、`A` 统一封顶为 55。不要把缺失证据填成乐观单点分。需要确定性计算时运行：
+G 是带理由的独立语义门槛，不由 M/R 反推；关键 JD、候选人身份／不可豁免资格或去重状态未知时，只能单调收窄为 `G=Unknown`，明确失败则收窄为 `Fail`。HC 可由已核验当前全职 HC，或不超过 14 天、明确 active、有全职依据且无失效／非全职冲突的近期证据支持；后者只能进入 shortlist，无论数值资格是否通过都必须输出 `needs_pre_send_reopen=true`，发送或投递前仍要重开，绝不称为 current。JSON 小数按原始十进制 token 以不受默认 Decimal precision 影响的精确算术计算，并使用 ROUND_HALF_UP；非关键项未知时固定以中性值 50 计算并降低 Q，不生成 0–100 未知区间。需要确定性计算时运行：
 
 ```powershell
 python scripts/score_job.py path/to/job-score.json
 ```
+
+需要分轮时先用 `python scripts/batch_jobs.py path/to/batch.json --cohort-digest-only` 固定 cohort digest，再运行 `--limit 30 --round-number 1`。批次必须带非空 `round_id`、不可变 `cohort_digest` 和 `prior_selected_job_ids`；第 N 轮的 prior 必须精确等于此前 `(N-1)*30` 个合格全局排名 ID，不能用空列表跳过历史，且合格岗位数必须至少达到该轮起点。先只保留符合 Pass／Stretch 双门槛的岗位，再严格按 R、M、P、Q、`verified_at`、稳定 `job_id` 排序；第 1 轮取 1–30、第 2 轮取 31–60，依此类推，每轮最多 30，不为凑数而放宽资格。非最终窗口若用 `limit<30`，必须补完该窗口后才能进入下一轮。合格后再标记精投、重点、探路或战略冲刺，不把“合格”等同于同等投入。
 
 ### 4. 选择渠道和证据
 
