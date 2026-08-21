@@ -6,7 +6,7 @@ An evidence-first Codex Skill for observing job openings, evaluating whether the
 
 - 先区分已验证事实、合理推断和未知项；
 - 用 balanced `G / M / N / V / P / R / Q` 合同分开硬门槛、任务匹配、AI-Native 程度、机会价值、可行性与证据完整度；
-- 用 V3.2（规则）生成和审计短首触、跟进、定向长文与开放岗位主张；
+- 用 V3.2（规则）生成和审计短首触、BOSS 推进版、跟进、定向长文与开放岗位主张；
 - 用追加式事件记录观察、评估、授权、投递和结果；
 - 未经明确授权，不发送消息、不投递、不上传简历。
 
@@ -57,8 +57,15 @@ python .\skills\job-application\scripts\batch_jobs.py `
 python .\skills\job-application\scripts\validate_outreach.py `
   --channel short_first_touch path\to\draft.txt
 
+python .\skills\job-application\scripts\validate_outreach.py `
+  --channel boss_progressive path\to\boss-draft.txt
+
 python -m unittest discover -s tests -v
 ```
+
+`short_first_touch` 保留原有 160–260 字、岗位判断 + 最强证据 + 低成本问题的合同。新增的 `boss_progressive` 用于更完整的 BOSS 首轮推进正文：个人站 HTTPS 首页与本岗相关内容范围前置，第二非空行使用已核验称呼，随后写岗位吸引点、2–4 条承担不同证明责任的真实证据、对本岗的具体贡献和自然收尾；不强制问号或二选一。
+
+BOSS 批量交付或岗位卡还应在**可复制正文之外**单列 `BOSS 一键直达｜公司 · 岗位：当前职位详情 source URL`。该 URL 是交付元数据，不进入发给招聘者的正文，也不由正文 validator 校验；生成交付前应从当前职位页核验其仍为直接职位详情入口。
 
 ## Data boundary
 

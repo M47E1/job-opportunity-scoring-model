@@ -480,6 +480,177 @@ class OutreachValidationTests(unittest.TestCase):
             ["site_line_invalid", "site_claim_without_link"],
         )
 
+    def test_boss_progressive_accepts_homepage_verified_salutation_and_no_question(self) -> None:
+        draft = """个人站：https://example.com（研究、AI 工作流与项目）
+
+示例科技招聘团队您好：
+
+这个岗位吸引我的，是把现场约束、专业知识和数据反馈组织成可验证、可持续迭代的产品，而不只是增加一个模型入口。
+
+在产品工作中，我把客户场景、技术与供应约束转成产品定义、优先级和验收口径，协同研发、工程与交付推进，用来证明需求翻译和跨团队闭环。在工程研究中，我把结构、流动、传热、采集与分析连接成完整验证链路，用来证明对实验变量和异常边界的理解。在自动化项目中，我先定义输入、权限、终止条件和验收证据，再以验证、回读和人工关口控制最终写入，用来证明 AI 工作流的可靠性意识。这些证据分别对应产品定义、领域工程和 AI 系统边界，并非同一项目的重复描述。
+
+如果加入团队，我希望先把高频研发任务拆成可观察的输入、工具调用、实验反馈和验收标准，再与研发及交付共同建立可回归的产品闭环。我也会从首个真实场景开始记录失败类型、人工接管点和验收证据，避免把演示效果误当成稳定能力。我可以继续补充与岗位最相关的项目材料，也愿意围绕团队当前优先场景展开沟通。"""
+        result = self.module.validate(draft, "boss_progressive", "example.com", False)
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["question_count"], 0)
+        self.assertGreaterEqual(result["visible_characters_excluding_urls"], 420)
+        self.assertLessEqual(result["visible_characters_excluding_urls"], 900)
+        self.assertNotIn(
+            "below_length_target", [item["code"] for item in result["warnings"]]
+        )
+        self.assertNotIn(
+            "no_reply_question", [item["code"] for item in result["warnings"]]
+        )
+        self.assertIn(
+            "2–4 条真实证据承担不同证明责任，且主张与证据相邻",
+            result["manual_checks_required"],
+        )
+
+        natural_scope = draft.replace(
+            "研究、AI 工作流与项目", "研究、AI 工作流与真实项目均在其中"
+        )
+        natural_result = self.module.validate(
+            natural_scope, "boss_progressive", "example.com", False
+        )
+        self.assertNotIn(
+            "site_label_vague", [item["code"] for item in natural_result["warnings"]]
+        )
+        generic_scope = draft.replace("研究、AI 工作流与项目", "相关内容都在里面")
+        generic_result = self.module.validate(
+            generic_scope, "boss_progressive", "example.com", False
+        )
+        self.assertIn(
+            "site_label_vague", [item["code"] for item in generic_result["warnings"]]
+        )
+
+    def test_boss_progressive_requires_homepage_and_specific_salutation(self) -> None:
+        draft = """个人站：https://example.com/project（研究与项目）
+
+您好：
+
+这是岗位特有判断和两条证据。"""
+        result = self.module.validate(draft, "boss_progressive", None, False)
+        self.assertEqual(result["status"], "fail")
+        self.assertEqual(
+            [item["code"] for item in result["errors"]],
+            ["site_homepage_required", "recipient_salutation_invalid"],
+        )
+
+    def test_boss_source_url_is_not_part_of_progressive_body(self) -> None:
+        draft = """个人站：https://example.com（研究与项目）
+
+示例科技招聘团队您好：
+
+这是岗位特有判断和两条证据。职位来源：https://www.zhipin.com/job_detail/example.html"""
+        result = self.module.validate(draft, "boss_progressive", None, False)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn(
+            "boss_source_url_in_body", [item["code"] for item in result["errors"]]
+        )
+
+        uppercase_scheme = draft.replace(
+            "https://www.zhipin.com", "HTTPS://www.zhipin.com"
+        )
+        uppercase_result = self.module.validate(
+            uppercase_scheme, "boss_progressive", None, False
+        )
+        self.assertIn(
+            "boss_source_url_in_body",
+            [item["code"] for item in uppercase_result["errors"]],
+        )
+        trailing_dot_host = draft.replace(
+            "www.zhipin.com", "www.zhipin.com."
+        )
+        trailing_dot_result = self.module.validate(
+            trailing_dot_host, "boss_progressive", None, False
+        )
+        self.assertIn(
+            "boss_source_url_in_body",
+            [item["code"] for item in trailing_dot_result["errors"]],
+        )
+
+    def test_boss_progressive_accepts_one_character_verified_display_name(self) -> None:
+        draft = """个人站：https://example.com（研究与项目）
+
+吴您好：
+
+这是岗位特有判断和两条可核验的真实证据。"""
+        result = self.module.validate(draft, "boss_progressive", "example.com", False)
+        self.assertNotIn(
+            "recipient_salutation_invalid", [item["code"] for item in result["errors"]]
+        )
+
+    def test_boss_progressive_rejects_malformed_public_hostname(self) -> None:
+        template = """个人站：{url}（研究与项目）
+
+示例科技招聘团队您好：
+
+这是岗位特有判断和两条可核验的真实证据。"""
+        for url in (
+            "https://.",
+            "https://127.0.0.1",
+            "https://192.168.1.1",
+            "https://999.999.999.999",
+            "https://example.com:abc",
+            "https://example.com:99999",
+            "https://[abc]",
+            "https://[",
+        ):
+            with self.subTest(url=url):
+                result = self.module.validate(
+                    template.format(url=url), "boss_progressive", None, False
+                )
+                self.assertIn(
+                    "site_url_invalid", [item["code"] for item in result["errors"]]
+                )
+
+        malformed_body_url = template.format(url="https://example.com") + "\n来源：https://["
+        body_result = self.module.validate(
+            malformed_body_url, "boss_progressive", "example.com", False
+        )
+        self.assertIsInstance(body_result, dict)
+
+    def test_existing_channels_keep_vague_label_substring_warning(self) -> None:
+        draft = """个人站｜岗位相关内容：https://example.com/project
+
+您好，我希望了解这个岗位当前最先验证的工作流。"""
+        result = self.module.validate(draft, "short_first_touch", "example.com", False)
+        self.assertIn(
+            "site_label_vague", [item["code"] for item in result["warnings"]]
+        )
+
+    def test_boss_progressive_length_boundaries(self) -> None:
+        prefix = """个人站：https://example.com（研究与项目）
+
+示例科技招聘团队您好：
+
+"""
+        prefix_count = self.module._visible_count(prefix)
+
+        def result_at(target: int) -> dict:
+            return self.module.validate(
+                prefix + "研" * (target - prefix_count),
+                "boss_progressive",
+                "example.com",
+                False,
+            )
+
+        for target in (420, 900):
+            result = result_at(target)
+            codes = [item["code"] for item in result["warnings"]]
+            self.assertEqual(result["status"], "pass")
+            self.assertNotIn("below_length_target", codes)
+            self.assertNotIn("above_length_target", codes)
+        self.assertIn(
+            "below_length_target", [item["code"] for item in result_at(419)["warnings"]]
+        )
+        self.assertIn(
+            "above_length_target", [item["code"] for item in result_at(901)["warnings"]]
+        )
+        self.assertIn(
+            "excessive_length", [item["code"] for item in result_at(1301)["errors"]]
+        )
+
 
 class AppendEventTests(unittest.TestCase):
     def test_append_preserves_sequence_and_lineage(self) -> None:
