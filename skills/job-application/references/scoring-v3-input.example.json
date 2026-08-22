@@ -1,0 +1,54 @@
+{
+  "schema_version": "job-opportunity-score-input/3.0",
+  "job_id": "example-platform-role-2026-001",
+  "verified_at": "2026-08-21T09:00:00+08:00",
+  "critical_checks": {
+    "complete_jd": true,
+    "current_fulltime_hc": null,
+    "recent_active_hc": {
+      "status": "active",
+      "observed_at": "2026-08-15T09:00:00+08:00",
+      "max_age_days": 14,
+      "fulltime_basis": "完整JD明确描述全职岗位职责与任职要求",
+      "inactive_signals": [],
+      "non_fulltime_signals": []
+    },
+    "candidate_eligibility": true,
+    "deduplicated": true
+  },
+  "gate": {
+    "status": "Pass",
+    "reasons": [
+      "核心任务与直接证据匹配，未发现不可豁免缺口"
+    ]
+  },
+  "M": {
+    "core_task_fit": 80,
+    "direct_evidence": 78,
+    "domain_technical": 72,
+    "cross_functional_delivery": 75,
+    "scope_narrative": 68
+  },
+  "N": {
+    "ai_product_centrality": 90,
+    "workflow_reconstruction": 85,
+    "data_evaluation_loop": null,
+    "agent_actionability": 82,
+    "ai_native_operations": 78
+  },
+  "V": {
+    "role_scope": 84,
+    "career_capital": 88,
+    "team_manager": null,
+    "comp_equity": 70,
+    "company_customer_reality": 82,
+    "location_lifestyle": 80
+  },
+  "P": {
+    "current_hc_freshness": 86,
+    "channel_access": 76,
+    "ats_positioning": 74,
+    "material_readiness": 68,
+    "competition": 45
+  }
+}

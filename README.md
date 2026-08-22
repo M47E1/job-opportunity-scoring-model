@@ -1,4 +1,97 @@
-# 求职机会四维评分模型
+# Job Application Skill｜求职工作流
+
+An evidence-first Codex Skill for observing job openings, evaluating whether they are worth pursuing, selecting traceable candidate evidence, and drafting channel-aware outreach under V3.2 rules.
+
+这套仓库已从单一评分表升级为完整求职工作流：
+
+- 先区分已验证事实、合理推断和未知项；
+- 用 balanced `G / M / N / V / P / R / Q` 合同分开硬门槛、任务匹配、AI-Native 程度、机会价值、可行性与证据完整度；
+- 用 V3.2（规则）生成和审计短首触、BOSS 推进版、跟进、定向长文与开放岗位主张；
+- 用追加式事件记录观察、评估、授权、投递和结果；
+- 未经明确授权，不发送消息、不投递、不上传简历。
+
+## Repository layout
+
+```text
+skills/job-application/
+├── SKILL.md
+├── agents/openai.yaml
+├── references/
+│   ├── event-schema.md
+│   ├── example-patterns.md
+│   ├── outreach-v3.2.md
+│   ├── scoring-input.example.json
+│   ├── scoring-v2.md
+│   ├── scoring-v3-balanced-mnvp.md
+│   └── scoring-v3-input.example.json
+└── scripts/
+    ├── append_event.py
+    ├── batch_jobs.py
+    ├── score_job.py
+    └── validate_outreach.py
+```
+
+## Install
+
+Copy `skills/job-application` into your Codex skills directory:
+
+```powershell
+$destination = Join-Path $HOME ".codex\skills\job-application"
+New-Item -ItemType Directory -Force -Path $destination | Out-Null
+Copy-Item -Recurse -Force .\skills\job-application\* $destination
+```
+
+Then invoke it explicitly with `$job-application`, or ask Codex to score a JD, prioritize opportunities, draft outreach, or apply V3.2（规则）.
+
+## Deterministic checks
+
+Python 3.10+ is sufficient; runtime scripts use only the standard library.
+
+```powershell
+python .\skills\job-application\scripts\score_job.py `
+  .\skills\job-application\references\scoring-v3-input.example.json
+
+python .\skills\job-application\scripts\batch_jobs.py `
+  path\to\batch.json --limit 30 --round-number 1
+
+python .\skills\job-application\scripts\validate_outreach.py `
+  --channel short_first_touch path\to\draft.txt
+
+python .\skills\job-application\scripts\validate_outreach.py `
+  --channel boss_progressive path\to\boss-draft.txt
+
+python -m unittest discover -s tests -v
+```
+
+`short_first_touch` 保留原有 160–260 字、岗位判断 + 最强证据 + 低成本问题的合同。新增的 `boss_progressive` 用于更完整的 BOSS 首轮推进正文：个人站 HTTPS 首页与本岗相关内容范围前置，第二非空行使用已核验称呼，随后写岗位吸引点、2–4 条承担不同证明责任的真实证据、对本岗的具体贡献和自然收尾；不强制问号或二选一。
+
+BOSS 批量交付或岗位卡还应在**可复制正文之外**单列 `BOSS 一键直达｜公司 · 岗位：当前职位详情 source URL`。该 URL 是交付元数据，不进入发给招聘者的正文，也不由正文 validator 校验；生成交付前应从当前职位页核验其仍为直接职位详情入口。
+
+## Data boundary
+
+This repository contains only generic rules, patterns, and sample inputs. Real resumes, candidate evidence, job snapshots, outreach drafts, and event ledgers are intentionally excluded; keep them in a private workspace unless you deliberately choose to publish them.
+
+## MIT License
+
+This project is open sourced under the [MIT License](LICENSE).
+
+## Scoring contract versions
+
+New evaluations use [`scoring-v3-balanced-mnvp.md`](skills/job-application/references/scoring-v3-balanced-mnvp.md):
+
+```text
+R = 0.35M + 0.15N + 0.30V + 0.20P
+```
+
+`G` is an independent semantic gate with evidence reasons; M/R never infer it. To qualify, `Pass` additionally requires `M>=65, R>=68`, while `Stretch` requires `M>=60, R>=72`. Both require a complete JD, verified candidate eligibility, deduplication, and either verified current full-time HC or conflict-free active HC evidence no more than 14 days old with an explicit full-time basis. Recent evidence is shortlist-only: results set `needs_pre_send_reopen=true` even when numeric qualification fails, and the page must be reopened before any send or application. JSON decimals remain exact through context-independent rational arithmetic and `ROUND_HALF_UP` scoring. Non-critical unknowns use neutral 50 and lower `Q`; critical unknowns monotonically narrow G to `Unknown` (and a known critical failure narrows it to `Fail`). Batch rounds require an immutable, full-precision cohort digest and the complete prior ranked-window ID history: round N must provide exactly the first `(N-1)*30` qualified IDs in rank order, and the qualified cohort must reach that round's start, so an empty history or undersized cohort cannot skip ahead. Jobs are first filtered for qualification, then sorted deterministically by R/M/P/Q/verification time/stable ID and sliced as ranks 1–30, 31–60, and so on, without weakening qualification to fill a round. A partial non-final window (`limit<30`) must be completed before advancing. Qualified jobs are separately labeled as precision, priority, probe, or strategic-stretch actions.
+
+[`scoring-v2.md`](skills/job-application/references/scoring-v2.md) and its interval-based example remain supported for historical reproduction. `score_job.py` dispatches by the exact `schema_version`; v2 history and the outreach V3.2 contract remain independent.
+
+## Legacy v1 scoring model
+
+The original M/N/V/P model and [`scoring-template.md`](scoring-template.md) remain available for historical comparison. Do not use the legacy formula for new work.
+
+### 求职机会四维评分模型 v1
 
 一套用于评估求职机会的轻量评分框架。核心思路是把“公司是否值得去”和“当前是否容易被录用”拆开，避免因为公司方向理想，就高估当下的录用概率。
 
@@ -136,4 +229,3 @@ R = V × 65% + P × 35%
 - 分数质量取决于 JD、公司信息、候选人证据和招聘渠道信息的质量。
 - 封顶规则用于阻止明显不符合现实的高分，但不能替代人工判断。
 - 城市偏好属于个人参数，使用时应按自己的优先级调整。
-
